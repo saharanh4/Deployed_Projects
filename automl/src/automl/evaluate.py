@@ -52,6 +52,11 @@ def build_metadata(config, task_cfg: dict, best_name: str, best_scores: dict,
     unsupported_cols, features."""
     pm = task_cfg["primary_metric"]
     row = tuning_df.loc[tuning_df["Model"] == best_name].iloc[0]
+
+    saved_config = asdict(config)
+    saved_config["path"] = Path(saved_config["path"]).name
+    saved_config.pop("out_dir")
+
     return {
         "task": config.task,
         "target": config.target,
@@ -68,7 +73,7 @@ def build_metadata(config, task_cfg: dict, best_name: str, best_scores: dict,
         "categorical_cols": data_info["categorical_cols"],
         "unsupported_cols_dropped": data_info["unsupported_cols"],
         "features": data_info["features"],
-        "config": asdict(config),
+        "config": saved_config,
         "versions": {
             "sklearn": sklearn.__version__,
             "xgboost": xgboost.__version__,
