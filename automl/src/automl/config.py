@@ -4,7 +4,7 @@ from pathlib import Path
 import yaml
 
 TASKS = ("regression", "classification")
-Required = {"path", "target", "task"}
+REQUIRED = {"path", "target", "task"}
 
 @dataclass(frozen=True)
 class Config:
