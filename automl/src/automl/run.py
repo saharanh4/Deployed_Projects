@@ -1,6 +1,6 @@
 import argparse
 import logging
-from dataclasses import dataclasses
+from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
@@ -15,7 +15,7 @@ from automl.evaluate import final_evaluation, build_metadata, save_artifact
 
 logger = logging.getLogger(__name__)
 
-@dataclasses
+@dataclass
 class RunResult:
     run_dir: Path
     scoreboard: pd.DataFrame
