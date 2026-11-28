@@ -19,8 +19,8 @@ logger = logging.getLogger(__name__)
 class RunResult:
     run_dir: Path
     scoreboard: pd.DataFrame
-    tunning: pd.DataFrame
-    holdout = pd.DataFrame
+    tuning: pd.DataFrame
+    holdout: pd.DataFrame
 
 def run_pipeline(config: Config) -> RunResult:
     df, report = clean_rows(load_data(config.path), config.target)
@@ -38,10 +38,10 @@ def run_pipeline(config: Config) -> RunResult:
     bench, _ = benchmark_models(task_cfg, pipes, X_tr, y_tr, config.n_jobs)
     scoreboard = build_scoreboard(task_cfg, bench)
 
-    tuning, tuned_models = tune_top_k(task_cfg, scoreboard, pipes, X_tr, y_tr, config)
+    tuning, tuned_models, _ = tune_top_k(task_cfg, scoreboard, pipes, X_tr, y_tr, config)
 
     best_name, best_model, best_scores, base_scores, holdout = final_evaluation(
-        task_cfg, tuning, tuned_models, pipes, X_tr, X_te, y_te
+        task_cfg, tuning, tuned_models, pipes, X_tr, y_tr, X_te, y_te
     )
 
     data_info = {
