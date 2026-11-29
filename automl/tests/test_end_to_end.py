@@ -9,8 +9,8 @@ from automl.config import Config
 from automl.run import run_pipeline
 
 CASES = [
-    pytest.param("clf_csv", "label", "classification", id="classification"),
-    pytest.param("reg_csv", "price", "regression", id="regression"),
+    pytest.param(("clf_csv", "label", "classification"), id="classification"),
+    pytest.param(("reg_csv", "price", "regression"), id="regression"),
 ]
 
 
