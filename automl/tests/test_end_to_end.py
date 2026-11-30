@@ -44,5 +44,4 @@ def test_junk_column_ignored_at_serving(run):
     config, csv, result = run
     model = joblib.load(result.run_dir / "model.joblib")
     X = pd.read_csv(csv).drop(columns=config.target).head(20)
-
     np.testing.assert_array_equal(model.predict(X), model.predict(X.assign(junk=1)))
