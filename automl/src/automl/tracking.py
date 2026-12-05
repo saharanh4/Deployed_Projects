@@ -1,8 +1,45 @@
 from pathlib import Path
 
+import mlflow
+import mlflow.sklearn
+
 from automl.config import Config
 
 
+def _root(config: Config) -> Path:
+    return Path(config.out_dir).resolve().parent
+
+
 def tracking_uri(config: Config) -> str:
-    """Absolute file URI for <project root>/mlruns, independent of the cwd."""
-    return (Path(config.out_dir).resolve().parent / "mlruns").as_uri()
+    """Absolute SQLite URI for <project root>/mlflow.db, independent of the cwd."""
+    return f"sqlite:///{_root(config) / 'mlflow.db'}"
+
+
+def log_run(config: Config, metadata: dict, run_dir: Path, model) -> None:
+    """Log one finished pipeline run to MLflow. Call after save_artifact."""
+    mlflow.set_tracking_uri(tracking_uri(config))
+
+    experiment = Path(config.path).stem
+    if mlflow.get_experiment_by_name(experiment) is None:
+        mlflow.create_experiment(
+            experiment, artifact_location=(_root(config) / "mlartifacts").as_uri()
+        )
+    mlflow.set_experiment(experiment)
+
+    with mlflow.start_run(run_name=run_dir.name):
+        mlflow.log_params(metadata["config"])
+        mlflow.log_params({f"hp_{k}": v for k, v in metadata["best_params"].items()})
+        mlflow.set_tags({
+            "model": metadata["model"],
+            "selected": metadata["selected"],
+            "primary_metric": metadata["primary_metric"],
+        })
+
+        mlflow.log_metric("selection_cv_score", float(metadata["selection_cv_score"]))
+        for metric, val in metadata["holdout_scores"].items():
+            mlflow.log_metric(f"holdout_{metric}", float(val))
+        for metric, val in metadata["baseline_holdout_scores"].items():
+            mlflow.log_metric(f"baseline_holdout_{metric}", float(val))
+
+        mlflow.log_artifact(str(run_dir / "metadata.json"))
+        mlflow.sklearn.log_model(model, artifact_path="model")

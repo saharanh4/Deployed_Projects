@@ -2,6 +2,7 @@ import argparse
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from automl.tracking import log_run
 
 import pandas as pd
 
@@ -56,6 +57,7 @@ def run_pipeline(config: Config) -> RunResult:
         config, task_cfg, best_name, best_scores, base_scores, tuning, data_info
     )
     run_dir = save_artifact(config, best_model, metadata)
+    log_run(config, metadata, run_dir, best_model)
     return RunResult(run_dir, scoreboard, tuning, holdout)
 
 def main(argv=None) -> None:
