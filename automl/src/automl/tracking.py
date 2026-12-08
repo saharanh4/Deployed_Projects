@@ -42,5 +42,4 @@ def log_run(config: Config, metadata: dict, run_dir: Path, model) -> None:
             mlflow.log_metric(f"baseline_holdout_{metric}", float(val))
 
         mlflow.log_artifact(str(run_dir / "metadata.json"))
-        
         mlflow.sklearn.log_model(model, name="model", serialization_format="cloudpickle")
