@@ -4,7 +4,9 @@ import joblib
 import numpy as np
 import pandas as pd
 import pytest
+from mlflow.tracking import MlflowClient
 
+from automl.tracking import tracking_uri
 from automl.config import Config
 from automl.run import run_pipeline
 
@@ -45,3 +47,22 @@ def test_junk_column_ignored_at_serving(run):
     model = joblib.load(result.run_dir / "model.joblib")
     X = pd.read_csv(csv).drop(columns=config.target).head(20)
     np.testing.assert_array_equal(model.predict(X), model.predict(X.assign(junk=1)))
+
+def test_run_logged_to_mlflow(run):
+    config, csv, result = run
+    client = MlflowClient(tracking_uri=tracking_uri(config))
+
+    exp = client.get_experiment_by_name(csv.stem)
+    assert exp is not None
+    runs = client.search_runs([exp.experiment_id])
+    assert len(runs) == 1
+
+    r = runs[0]
+    best = result.tuning.loc[0, "Model"]
+    assert r.info.status == "FINISHED"
+    assert r.data.tags["model"] == best
+    for metric, val in result.holdout.loc[best].items():
+        assert r.data.metrics[f"holdout_{metric}"] == pytest.approx(val)
+
+    artifacts = {a.path for a in client.list_artifacts(r.info.run_id)}
+    assert "metadata.json" in artifacts
