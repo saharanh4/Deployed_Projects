@@ -53,4 +53,17 @@ def log_run(config: Config, metadata: dict, run_dir: Path, model) -> None:
             mlflow.log_metric(f"baseline_holdout_{metric}", float(val))
 
         mlflow.log_artifact(str(run_dir / "metadata.json"))
-        mlflow.sklearn.log_model(model, name="model", serialization_format="cloudpickle")
+        info = mlflow.sklearn.log_model(
+            model, name="model", serialization_format="cloudpickle",
+            registered_model_name=f"automl-{experiment}",
+        )
+
+    client = MlflowClient()
+    for key, val in {
+        "selection_cv_score": metadata["selection_cv_score"],
+        "git_commit": _git_commit(),
+        **{f"holdout_{k}": v for k, v in metadata["holdout_scores"].items()},
+    }.items():
+        client.set_model_version_tag(
+            f"automl-{experiment}", info.registered_model_version, key, str(val)
+        )
