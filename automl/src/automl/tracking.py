@@ -7,35 +7,6 @@ from mlflow.tracking import MlflowClient
 
 from automl.config import Config
 
-
-def _root(config: Config) -> Path:
-    return Path(config.out_dir).resolve().parent
-
-
-def tracking_uri(config: Config) -> str:
-    """Absolute SQLite URI for <project root>/mlflow.db, independent of the cwd."""
-    return f"sqlite:///{_root(config) / 'mlflow.db'}"
-
-def _git_commit() -> str:
-    try:
-        out = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            cwd=Path(__file__).parent, capture_output=True, text=True, check=True,
-        )
-        return out.stdout.strip()
-    except Exception:
-        return "unknown"
-
-import subprocess
-from pathlib import Path
-
-import mlflow
-import mlflow.sklearn
-from mlflow.tracking import MlflowClient
-
-from automl.config import Config
-
-
 def _root(config: Config) -> Path:
     return Path(config.out_dir).resolve().parent
 
