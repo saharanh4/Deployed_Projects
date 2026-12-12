@@ -26,6 +26,36 @@ def _git_commit() -> str:
     except Exception:
         return "unknown"
 
+import subprocess
+from pathlib import Path
+
+import mlflow
+import mlflow.sklearn
+from mlflow.tracking import MlflowClient
+
+from automl.config import Config
+
+
+def _root(config: Config) -> Path:
+    return Path(config.out_dir).resolve().parent
+
+
+def tracking_uri(config: Config) -> str:
+    """Absolute SQLite URI for <project root>/mlflow.db, independent of the cwd."""
+    return f"sqlite:///{_root(config) / 'mlflow.db'}"
+
+
+def _git_commit() -> str:
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=Path(__file__).parent, capture_output=True, text=True, check=True,
+        )
+        return out.stdout.strip()
+    except Exception:
+        return "unknown"
+
+
 def log_run(config: Config, metadata: dict, run_dir: Path, model) -> None:
     """Log one finished pipeline run to MLflow. Call after save_artifact."""
     mlflow.set_tracking_uri(tracking_uri(config))
@@ -67,3 +97,14 @@ def log_run(config: Config, metadata: dict, run_dir: Path, model) -> None:
         client.set_model_version_tag(
             f"automl-{experiment}", info.registered_model_version, key, str(val)
         )
+
+    client.set_registered_model_alias(
+        f"automl-{experiment}", "candidate", info.registered_model_version
+    )
+
+
+def promote(config: Config, version: int) -> None:
+    """Point the 'champion' alias at a registered version. Manual step."""
+    mlflow.set_tracking_uri(tracking_uri(config))
+    name = f"automl-{Path(config.path).stem}"
+    MlflowClient().set_registered_model_alias(name, "champion", str(version))
